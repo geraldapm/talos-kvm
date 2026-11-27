@@ -9,6 +9,7 @@ vms=($(echo "$hostlist" | awk '{print $2}'))
 
 ### Define the default directory gen
 CURRENT_DIR=$(pwd)
+GENERATED_CONFIG_DIR=$CURRENT_DIR/generated-config
 
 IMAGE_DIR=$CURRENT_DIR/images
 TEMPLATE_DISK_FILE="$IMAGE_DIR/metal-amd64.qcow2"
@@ -48,5 +49,9 @@ else
 fi
 
 done
+
+### Export kubeconfig and talosconfig
+export TALOSCONFIG="${GENERATED_CONFIG_DIR}/talosconfig"
+export KUBECONFIG="${GENERATED_CONFIG_DIR}/kubeconfig"
 
 > $HOME/.ssh/known_hosts
