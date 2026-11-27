@@ -19,6 +19,29 @@ talosctl config node $IP_RANGE_CONTROLPLANE1
 # Define the VM names array
 vms=($(echo "$hostlist" | awk '{print $2}'))
 
+cilium_install() {
+helm repo add cilium https://helm.cilium.io/
+helm repo update
+
+helm install \
+    cilium \
+    cilium/cilium \
+    --version 1.20.5 \
+    --namespace kube-system \
+    --set ipam.mode=kubernetes \
+    --set kubeProxyReplacement=true \
+    --set securityContext.capabilities.ciliumAgent="{CHOWN,KILL,NET_ADMIN,NET_RAW,IPC_LOCK,SYS_ADMIN,SYS_RESOURCE,DAC_OVERRIDE,FOWNER,SETGID,SETUID}" \
+    --set securityContext.capabilities.cleanCiliumState="{NET_ADMIN,SYS_ADMIN,SYS_RESOURCE}" \
+    --set cgroup.autoMount.enabled=false \
+    --set cgroup.hostRoot=/sys/fs/cgroup \
+    --set k8sServiceHost=localhost \
+    --set k8sServicePort=7445 \
+    --set gatewayAPI.enabled=true \
+    --set gatewayAPI.enableAlpn=true \
+    --set gatewayAPI.enableAppProtocol=true \
+    --set gatewayAPI.hostNetwork.enabled=true \
+}
+
 ### It is assumed that all VMs are booted with Dynamic IPs.
 ### Then we will get the current Dynamic IPs to reconfig the IP and provision the cluster.
 for vm in ${vms[*]}; do
@@ -56,6 +79,10 @@ for vm in ${vms[*]}; do
 
       echo "Sleeping for 3m to ensure bootstrapping complete..."
       sleep 3m
+
+      kubectl get node
+      echo "Installing Cilium CNI..."
+      cilium_install
     fi
   else
     talosctl apply-config --insecure --nodes $NODE_IP \

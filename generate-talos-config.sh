@@ -75,6 +75,7 @@ done
 ### Generate Talos Base Config
 talosctl gen config gpmcluster https://${IP_FLOATING}:6443 \
     --output-dir ${GENERATED_CONFIG_DIR}/ \
+    --config-patch-control-plane @${BASE_CONFIG_DIR}/cilium-cni-config.yaml \
     --config-patch-control-plane @${GENERATED_CONFIG_DIR}/vip-config.yaml \
     --config-patch @${BASE_CONFIG_DIR}/hostname-static.yaml \
     --config-patch @${GENERATED_CONFIG_DIR}/pod-subnet.yaml \
