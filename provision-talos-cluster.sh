@@ -19,6 +19,11 @@ talosctl config node $IP_RANGE_CONTROLPLANE1
 # Define the VM names array
 vms=($(echo "$hostlist" | awk '{print $2}'))
 
+gateway_api_install() {
+  kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+}
+
+
 cilium_install() {
 helm repo add cilium https://helm.cilium.io/
 helm repo update
@@ -36,10 +41,15 @@ helm install \
     --set cgroup.hostRoot=/sys/fs/cgroup \
     --set k8sServiceHost=localhost \
     --set k8sServicePort=7445 \
+    --set nodePort.enabled=true \
+    --set nodePort.addresses="${IP_SUBNET}" \
+    --set cni.exclusive=true \
+    --set socketLB.hostNamespaceOnly=true \
+    --set l2announcements.enabled=true \
+    --set operator.replicas=1 \
     --set gatewayAPI.enabled=true \
     --set gatewayAPI.enableAlpn=true \
-    --set gatewayAPI.enableAppProtocol=true \
-    --set gatewayAPI.hostNetwork.enabled=true \
+    --set gatewayAPI.enableAppProtocol=true
 }
 
 ### It is assumed that all VMs are booted with Dynamic IPs.
@@ -81,6 +91,10 @@ for vm in ${vms[*]}; do
       sleep 3m
 
       kubectl get node
+
+      echo "Installing Gateway API CRDs..."
+      gateway_api_install
+
       echo "Installing Cilium CNI..."
       cilium_install
     fi
