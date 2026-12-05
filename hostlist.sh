@@ -18,5 +18,7 @@ hostlist=$(cat <<EOF
 192.168.104.103    gpmtaloscontrolplane3
 192.168.104.104    gpmtalosworker1    
 192.168.104.105    gpmtalosworker2
+192.168.104.106    gpmtalosworker3
+192.168.104.107    gpmtalosworker4
 EOF
 )

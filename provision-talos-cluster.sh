@@ -25,7 +25,7 @@ gateway_api_install() {
 
 local_path_provisioner_install() {
   curl -s https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.38/deploy/local-path-storage.yaml \
-    | sed -e 's+/opt/local-path-provisioner+/var/mnt/local-path-provisioner+g' \
+    | sed -e 's+/opt/local-path-provisioner+/var/lib/local-path-provisioner+g' \
     | sed -z 's+kind: Namespace\nmetadata:+kind: Namespace\nmetadata:\n  labels:\n    pod-security.kubernetes.io/enforce: privileged+g' \
     | kubectl apply -f -
 }
