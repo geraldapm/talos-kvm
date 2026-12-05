@@ -23,10 +23,32 @@ gateway_api_install() {
   kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
 }
 
+local_path_provisioner_install() {
+  curl -s https://raw.githubusercontent.com/rancher/local-path-provisioner/v0.0.38/deploy/local-path-storage.yaml \
+    | sed -e 's+/opt/local-path-provisioner+/var/mnt/local-path-provisioner+g' \
+    | sed -z 's+kind: Namespace\nmetadata:+kind: Namespace\nmetadata:\n  labels:\n    pod-security.kubernetes.io/enforce: privileged+g' \
+    | kubectl apply -f -
+}
+
+istio_ambient_install() {
+helm repo add istio https://blob.istio.io/istio-release/charts --force-update
+helm repo update istio
+
+helm install istio-base istio/base -n istio-system --create-namespace
+
+kubectl label namespace istio-system \
+  pod-security.kubernetes.io/enforce=privileged \
+  pod-security.kubernetes.io/audit=privileged \
+  pod-security.kubernetes.io/warn=privileged
+
+helm install istiod istio/istiod --namespace istio-system --set profile=ambient
+helm install istio-cni istio/cni -n istio-system --set profile=ambient
+helm install ztunnel istio/ztunnel -n istio-system
+}
 
 cilium_install() {
-helm repo add cilium https://helm.cilium.io/
-helm repo update
+helm repo add cilium https://helm.cilium.io/ --force-update
+helm repo update istio
 
 helm install \
     cilium \
@@ -43,7 +65,7 @@ helm install \
     --set k8sServicePort=7445 \
     --set nodePort.enabled=true \
     --set nodePort.addresses="${IP_SUBNET}" \
-    --set cni.exclusive=true \
+    --set cni.exclusive=false \
     --set socketLB.hostNamespaceOnly=true \
     --set l2announcements.enabled=true \
     --set operator.replicas=1 \
@@ -97,6 +119,12 @@ for vm in ${vms[*]}; do
 
       echo "Installing Cilium CNI..."
       cilium_install
+
+      echo "Installing Local Path Provisioner..."
+      local_path_provisioner_install
+
+      echo "Installing Istio Ambient Mode..."
+      istio_ambient_install
     fi
   else
     talosctl apply-config --insecure --nodes $NODE_IP \
