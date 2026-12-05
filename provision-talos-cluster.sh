@@ -109,8 +109,14 @@ for vm in ${vms[*]}; do
       talosctl -n $APPLIED_IP_ADDR -e $APPLIED_IP_ADDR kubeconfig ${GENERATED_CONFIG_DIR}/kubeconfig
       export KUBECONFIG=${GENERATED_CONFIG_DIR}/kubeconfig
 
-      echo "Sleeping for 3m to ensure bootstrapping complete..."
-      sleep 3m
+      echo "Waiting for complete bootstrapping..."
+      while true; do
+        if curl -k -s "https://$APPLIED_IP_ADDR:6443/healthz" > /dev/null; then
+            echo "Exiting loop: Kubernetes API Server is reachable."; sleep 10s; break;
+        else
+            echo "Retrying to reach Kubernetes API Server..."; sleep 5;
+        fi
+      done
 
       kubectl get node
 
