@@ -46,6 +46,12 @@ helm install istio-cni istio/cni -n istio-system --set profile=ambient
 helm install ztunnel istio/ztunnel -n istio-system
 }
 
+metrics_server_install() {
+  kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+  kubectl patch deployment metrics-server -n kube-system --type='json' \
+  -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubelet-insecure-tls"}]'
+}
+
 cilium_install() {
 helm repo add cilium https://helm.cilium.io/ --force-update
 helm repo update istio
@@ -69,6 +75,7 @@ helm install \
     --set socketLB.hostNamespaceOnly=true \
     --set l2announcements.enabled=true \
     --set operator.replicas=1 \
+    --set envoy.enabled=false \
     --set gatewayAPI.enabled=true \
     --set gatewayAPI.enableAlpn=true \
     --set gatewayAPI.enableAppProtocol=true
@@ -131,6 +138,9 @@ for vm in ${vms[*]}; do
 
       echo "Installing Istio Ambient Mode..."
       istio_ambient_install
+
+      echo "Installing Metrics Server..."
+      metrics_server_install
     fi
   else
     talosctl apply-config --insecure --nodes $NODE_IP \
