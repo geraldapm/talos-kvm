@@ -11,3 +11,4 @@ generated-config/
 
 # Any image templte disk file
 images/
+images-backup/
