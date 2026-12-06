@@ -126,8 +126,8 @@ for vm in ${vms[*]}; do
       echo "Installing Cilium CNI..."
       cilium_install
 
-      echo "Installing Local Path Provisioner..."
-      local_path_provisioner_install
+      # echo "Installing Local Path Provisioner..."
+      # local_path_provisioner_install
 
       echo "Installing Istio Ambient Mode..."
       istio_ambient_install

@@ -39,11 +39,7 @@ then
     --disk path=$IMAGE_DIR/$vm.qcow2,device=disk,bus=virtio \
     --os-variant opensuse-unknown \
     --network bridge=$NETWORK_IFACE,model=virtio \
-    --graphics vnc,listen=0.0.0.0 --noautoconsole \
-
-    # give delay so that the first controlplane always boot first
-    echo "Sleeping for 30s"
-    sleep 30s
+    --graphics vnc,listen=0.0.0.0 --noautoconsole
 else
     virsh start $vm
 fi
